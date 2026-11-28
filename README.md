@@ -31,6 +31,12 @@ GitHubon töltsd fel a projekt forrását a választott repóba. A repó **Setti
 
 Az elkészült Pages-linket iPhone-on Safariban nyisd meg. A **Megosztás → Hozzáadás a Főképernyőhöz** képernyőn kapcsold be a webappként való megnyitást. Az appikonról egyszer indítsd el internetkapcsolattal, hogy az offline fájlok letöltődjenek. [Apple útmutató](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
 
+## Napi idézet
+
+A GitHub Pages workflow budapesti idő szerint 04:17-kor kér egy véletlen idézetet a Citatum összes kategóriájából. Az adott napi idézetet a workflow újrafuttatáskor is megtartja, amíg rendelkezésre áll a gyorsítótárban. Az app mind a négy fülön ugyanazt az idézetet és forráslinket mutatja.
+
+Az aktiváláshoz regisztrált Citatum-felhasználónév és az e-mailben igényelt egyedi API-kód kell. A GitHub-repó **Settings → Secrets and variables → Actions** oldalán hozd létre a `CITATUM_USERNAME` és `CITATUM_API_KEY` repository secreteket, majd indítsd el a **GitHub Pages** workflow-t. A Citatum kéri a megjelent app linkjének megosztását is. [Citatum API](https://www.citatum.hu/api.php)
+
 ## Telepíthető iPhone tesztverzió
 
 Az `iphone-preview` EAS-profil belső terjesztésű, fizikai iPhone-ra szánt buildet készít. Az első buildhez Expo-bejelentkezés, aktív Apple Developer Program-tagság és az iPhone regisztrációja szükséges. Futtasd a parancsokat a projektmappából.

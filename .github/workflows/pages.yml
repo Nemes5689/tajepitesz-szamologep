@@ -3,6 +3,9 @@ name: GitHub Pages
 on:
   push:
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+      timezone: Europe/Budapest
 
 concurrency:
   group: github-pages
@@ -26,16 +29,52 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Determine quote date
+        id: quote-date
+        run: echo "date=$(TZ=Europe/Budapest date +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: quote-cache
+        with:
+          path: public/daily-quote.json
+          key: citatum-daily-v1-${{ steps.quote-date.outputs.date }}
+          restore-keys: citatum-daily-v1-
+      - name: Update daily quote
+        env:
+          CITATUM_USERNAME: ${{ secrets.CITATUM_USERNAME }}
+          CITATUM_API_KEY: ${{ secrets.CITATUM_API_KEY }}
+        run: node scripts/update-daily-quote.mjs
+      - name: Check daily quote
+        id: quote-state
+        env:
+          QUOTE_DATE: ${{ steps.quote-date.outputs.date }}
+        run: |
+          node --input-type=module <<'JS' >> "$GITHUB_OUTPUT"
+          import { existsSync, readFileSync } from 'node:fs';
+          const path = 'public/daily-quote.json';
+          const today = existsSync(path) && JSON.parse(readFileSync(path, 'utf8')).date === process.env.QUOTE_DATE;
+          console.log('today=' + today);
+          JS
+      - uses: actions/cache/save@v4
+        if: steps.quote-state.outputs.today == 'true' && steps.quote-cache.outputs.cache-hit != 'true'
+        with:
+          path: public/daily-quote.json
+          key: citatum-daily-v1-${{ steps.quote-date.outputs.date }}
       - run: npm run build:web
+        if: github.event_name != 'schedule' || steps.quote-state.outputs.today == 'true'
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           EXPO_NO_TELEMETRY: '1'
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'schedule' || steps.quote-state.outputs.today == 'true'
+        id: pages-artifact
         with:
           path: dist-web
+    outputs:
+      artifact_ready: ${{ steps.pages-artifact.outcome == 'success' }}
 
   deploy:
     needs: build
+    if: needs.build.outputs.artifact_ready == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

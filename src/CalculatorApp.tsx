@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { calculate, convert, convertAreaVolume, formatNumber, layer, parseNumber, scaleWithUnits, slope, units } from './domain';
 
 import { artThemes, type ArtTheme } from './ArtThemes';
+import DailyQuote, { useDailyQuote } from './DailyQuote';
 import JournalPanel from './JournalPanel';
 import { useJournal, type JournalRecord } from './useJournal';
 
@@ -28,6 +29,7 @@ const tabs = [
 ] as const;
 
 type RecordCalculation = (entry: JournalRecord) => void;
+type CalculationPanelProps = { onRecord: RecordCalculation; dailyQuote?: ReactNode };
 type CalculationResult = { value: string; formula: string };
 
 const trigKeys = ['sin', 'cos', 'tan'];
@@ -77,14 +79,23 @@ function Artwork({ source, large = false }: { source: ImageSourcePropType; large
 }
 
 function SectionHeading({
-  title, description, artwork, largeArtwork = false,
-}: { title: string; description: string; artwork?: ImageSourcePropType; largeArtwork?: boolean }) {
+  title, description, artwork, largeArtwork = false, dailyQuote, quoteBeforeDescription = false,
+}: {
+  title: string;
+  description: string;
+  artwork?: ImageSourcePropType;
+  largeArtwork?: boolean;
+  dailyQuote?: ReactNode;
+  quoteBeforeDescription?: boolean;
+}) {
   const { styles } = useContext(ThemeContext);
   return (
     <View style={artwork ? [styles.headingCard, largeArtwork && styles.headingCardLargeArtwork] : styles.heading}>
       <View style={artwork ? styles.headingCopy : styles.heading}>
         <Text accessibilityRole="header" style={[styles.headingTitle, largeArtwork && styles.headingTitleBesideArtwork]}>{title}</Text>
+        {quoteBeforeDescription && dailyQuote}
         <Text style={styles.headingDescription}>{description}</Text>
+        {!quoteBeforeDescription && dailyQuote}
       </View>
       {artwork ? <Artwork source={artwork} large={largeArtwork} /> : null}
     </View>
@@ -222,7 +233,7 @@ function ResultCard({ value, formula }: { value: string; formula: string }) {
   );
 }
 
-function CalculatorPanel({ onRecord }: { onRecord: RecordCalculation }) {
+function CalculatorPanel({ onRecord, dailyQuote }: CalculationPanelProps) {
   const { styles, art } = useContext(ThemeContext);
   const [expression, setExpression] = useState('');
   const [result, setResult] = useState<number>();
@@ -261,7 +272,7 @@ function CalculatorPanel({ onRecord }: { onRecord: RecordCalculation }) {
 
   return (
     <>
-      <SectionHeading title="Számológép" description="Alapműveletek és trigonometria fokban (°)." />
+      <SectionHeading title="Számológép" description="Alapműveletek és trigonometria fokban (°)." dailyQuote={dailyQuote} />
       <View style={styles.display}>
         <View style={styles.displayCopy}>
           <Text style={styles.displayTitle}>{result === undefined ? 'Kifejezés' : 'Eredmény'}</Text>
@@ -318,7 +329,7 @@ const volumeUnits = units.Térfogat;
 const lengthUnits = units.Hossz;
 const unitCategories = [...Object.keys(units), areaVolumeCategory];
 
-function ConverterPanel({ onRecord }: { onRecord: RecordCalculation }) {
+function ConverterPanel({ onRecord, dailyQuote }: CalculationPanelProps) {
   const { art } = useContext(ThemeContext);
   const [category, setCategory] = useState('Terület');
   const [from, setFrom] = useState('ha');
@@ -379,7 +390,7 @@ function ConverterPanel({ onRecord }: { onRecord: RecordCalculation }) {
 
   return (
     <>
-      <SectionHeading title="Átváltás" description="Válassz mértékegységet és adj meg egy értéket." artwork={art.converter} />
+      <SectionHeading title="Átváltás" description="Válassz mértékegységet és adj meg egy értéket." artwork={art.converter} dailyQuote={dailyQuote} quoteBeforeDescription />
       <ChoiceGroup label="Mennyiség" items={unitCategories} selected={category} onSelect={changeCategory} />
       <NumberField label="Érték" signed={!crossDimension} example="pl. 1,25" value={input} onChange={(value) => { setInput(value); resetResult(); }} />
       <ChoiceGroup label="Ebből" items={fromUnits} selected={from} onSelect={(value) => { setFrom(value); resetResult(); }} />
@@ -413,7 +424,7 @@ const tools = ['Méretarány', 'Lejtés', 'Rétegtérfogat'] as const;
 type LandscapeTool = typeof tools[number];
 const directions = ['Terv → valóság', 'Valóság → terv'];
 
-function LandscapePanel({ onRecord }: { onRecord: RecordCalculation }) {
+function LandscapePanel({ onRecord, dailyQuote }: CalculationPanelProps) {
   const { art } = useContext(ThemeContext);
   const [tool, setTool] = useState<LandscapeTool>('Méretarány');
   const [first, setFirst] = useState('');
@@ -502,7 +513,7 @@ function LandscapePanel({ onRecord }: { onRecord: RecordCalculation }) {
 
   return (
     <>
-      <SectionHeading title="Tájépítészet" description="Számítások tervhez és terepi munkához." artwork={art.landscape} largeArtwork />
+      <SectionHeading title="Tájépítészet" description="Számítások tervhez és terepi munkához." artwork={art.landscape} largeArtwork dailyQuote={dailyQuote} />
       <ChoiceGroup label="Számítás" items={tools} selected={tool} onSelect={changeTool} />
       {tool === 'Méretarány' ? (
         <>
@@ -570,10 +581,12 @@ function Panel({ active, children }: { active: boolean; children: ReactNode }) {
 
 export default function CalculatorApp() {
   const journal = useJournal();
+  const quote = useDailyQuote();
   const [tab, setTab] = useState<typeof tabs[number]['key']>('calculator');
   const [theme, setTheme] = useState(themedStyles[0]);
   const [themesExpanded, setThemesExpanded] = useState(false);
   const { styles } = theme;
+  const dailyQuote = quote && <DailyQuote quote={quote} color={theme.colors.muted} linkColor={theme.colors.primary} />;
 
   return (
     <ThemeContext.Provider value={theme}>
@@ -617,9 +630,9 @@ export default function CalculatorApp() {
                 ))}
               </View>
             ) : null}
-            <Panel active={tab === 'calculator'}><CalculatorPanel onRecord={journal.record} /></Panel>
-            <Panel active={tab === 'converter'}><ConverterPanel onRecord={journal.record} /></Panel>
-            <Panel active={tab === 'landscape'}><LandscapePanel onRecord={journal.record} /></Panel>
+            <Panel active={tab === 'calculator'}><CalculatorPanel onRecord={journal.record} dailyQuote={dailyQuote} /></Panel>
+            <Panel active={tab === 'converter'}><ConverterPanel onRecord={journal.record} dailyQuote={dailyQuote} /></Panel>
+            <Panel active={tab === 'landscape'}><LandscapePanel onRecord={journal.record} dailyQuote={dailyQuote} /></Panel>
             <Panel active={tab === 'journal'}>
               <JournalPanel
                 entries={journal.entries}
@@ -627,6 +640,7 @@ export default function CalculatorApp() {
                 error={journal.error}
                 saveNote={journal.saveNote}
                 colors={theme.colors}
+                dailyQuote={dailyQuote}
               />
             </Panel>
             <View accessibilityRole="tablist" style={styles.tabBar}>

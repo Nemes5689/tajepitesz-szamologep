@@ -5,3 +5,4 @@ dist-*/
 *.log
 
 /mate-szamologep-backup-*.zip
+/public/daily-quote.json

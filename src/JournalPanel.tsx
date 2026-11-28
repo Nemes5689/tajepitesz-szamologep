@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ArtTheme } from './ArtThemes';
@@ -10,6 +10,7 @@ type JournalProps = {
   error: string;
   saveNote: (id: string, note: string) => Promise<boolean>;
   colors: ArtTheme['colors'];
+  dailyQuote?: ReactNode;
 };
 
 const pageSize = 20;
@@ -123,7 +124,7 @@ function EntryCard({ entry, saveNote, styles, placeholderColor }: EntryProps) {
   );
 }
 
-export default function JournalPanel({ entries, ready, error, saveNote, colors }: JournalProps) {
+export default function JournalPanel({ entries, ready, error, saveNote, colors, dailyQuote }: JournalProps) {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [visibleCount, setVisibleCount] = useState(pageSize);
 
@@ -132,6 +133,7 @@ export default function JournalPanel({ entries, ready, error, saveNote, colors }
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.heading}>Napló</Text>
         <Text style={styles.secondary}>Számítások és megjegyzések ezen az eszközön.</Text>
+        {dailyQuote}
       </View>
       {error ? <Text accessibilityRole="alert" style={styles.status}>{error}</Text> : null}
       {!ready ? (

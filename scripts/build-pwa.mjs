@@ -84,6 +84,22 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  if (request.url === new URL('daily-quote.json', self.registration.scope).href) {
+    event.respondWith((async () => {
+      const cache = await caches.open(cacheName);
+      try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response.ok) {
+          await cache.put(request, response.clone()).catch(() => {});
+          return response;
+        }
+        return (await cache.match(request)) || response;
+      } catch {
+        return (await cache.match(request)) || Response.error();
+      }
+    })());
+    return;
+  }
   const key = request.mode === 'navigate' ? new URL('index.html', self.registration.scope).href : request;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
