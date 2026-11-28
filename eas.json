@@ -1,0 +1,10 @@
+{
+  "build": {
+    "iphone-preview": {
+      "distribution": "internal",
+      "ios": {
+        "simulator": false
+      }
+    }
+  }
+}

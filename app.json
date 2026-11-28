@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Tájépítész számológép",
+    "owner": "nemescsongors-team",
+    "slug": "tajepitesz-szamologep",
+    "version": "0.1.0",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "app.tajepitesz.szamologep"
+    },
+    "android": {
+      "package": "app.tajepitesz.szamologep"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "icon": "./icon.png",
+    "extra": {
+      "eas": {
+        "projectId": "1b5a430c-b901-4bdd-a93b-9e58cb6b6c16"
+      }
+    }
+  }
+}
