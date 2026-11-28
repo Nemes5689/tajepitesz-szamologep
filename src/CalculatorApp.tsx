@@ -17,12 +17,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { calculate, convert, convertAreaVolume, formatNumber, layer, parseNumber, scaleWithUnits, slope, units } from './domain';
 
 import { artThemes, type ArtTheme } from './ArtThemes';
+import JournalPanel from './JournalPanel';
+import { useJournal, type JournalRecord } from './useJournal';
 
 const tabs = [
   { key: 'calculator', label: 'Számológép', icon: '±' },
   { key: 'converter', label: 'Átváltás', icon: '⇄' },
   { key: 'landscape', label: 'Tájépítészet', icon: '△' },
+  { key: 'journal', label: 'Napló', icon: '▤' },
 ] as const;
+
+type RecordCalculation = (entry: JournalRecord) => void;
+type CalculationResult = { value: string; formula: string };
 
 const trigKeys = ['sin', 'cos', 'tan'];
 const keypad = [
@@ -216,7 +222,7 @@ function ResultCard({ value, formula }: { value: string; formula: string }) {
   );
 }
 
-function CalculatorPanel() {
+function CalculatorPanel({ onRecord }: { onRecord: RecordCalculation }) {
   const { styles, art } = useContext(ThemeContext);
   const [expression, setExpression] = useState('');
   const [result, setResult] = useState<number>();
@@ -227,7 +233,9 @@ function CalculatorPanel() {
     if (key === '=') {
       if (!expression) return;
       try {
-        setResult(calculate(expression));
+        const value = calculate(expression);
+        setResult(value);
+        onRecord({ category: 'Számológép', operation: expression, result: formatNumber(value) });
       } catch (failure) {
         setResult(undefined);
         setError(getError(failure));
@@ -310,7 +318,7 @@ const volumeUnits = units.Térfogat;
 const lengthUnits = units.Hossz;
 const unitCategories = [...Object.keys(units), areaVolumeCategory];
 
-function ConverterPanel() {
+function ConverterPanel({ onRecord }: { onRecord: RecordCalculation }) {
   const { art } = useContext(ThemeContext);
   const [category, setCategory] = useState('Terület');
   const [from, setFrom] = useState('ha');
@@ -319,7 +327,7 @@ function ConverterPanel() {
   const [thickness, setThickness] = useState('');
   const [thicknessUnit, setThicknessUnit] = useState('cm');
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ value: string; formula: string }>();
+  const [result, setResult] = useState<CalculationResult>();
   const crossDimension = category === areaVolumeCategory;
   const fromArea = areaUnits.includes(from);
   const fromUnits = crossDimension ? (fromArea ? areaUnits : volumeUnits) : units[category];
@@ -343,22 +351,27 @@ function ConverterPanel() {
     resetResult();
     try {
       const value = parseNumber(input);
+      let operation = `${input.trim()} ${from} → ${to}`;
+      let calculated: CalculationResult;
       if (crossDimension) {
         const depth = parseNumber(thickness);
         const resultValue = convertAreaVolume(value, from, to, depth, thicknessUnit);
         const formula = fromArea
           ? 'Térfogat (m³) = terület (m²) × vastagság (m)'
           : 'Terület (m²) = térfogat (m³) ÷ vastagság (m)';
-        setResult({
+        operation += ` · ${thickness.trim()} ${thicknessUnit} vastagság`;
+        calculated = {
           value: formatNumber(resultValue) + ' ' + to,
           formula: formula + '\nVastagság: ' + formatNumber(convert(depth, thicknessUnit, 'm')) + ' m',
-        });
+        };
       } else {
-        setResult({
+        calculated = {
           value: formatNumber(convert(value, from, to)) + ' ' + to,
           formula: '1 ' + from + ' = ' + formatNumber(convert(1, from, to)) + ' ' + to,
-        });
+        };
       }
+      setResult(calculated);
+      onRecord({ category: 'Átváltás', operation, result: calculated.value });
     } catch (failure) {
       setError(getError(failure));
     }
@@ -400,7 +413,7 @@ const tools = ['Méretarány', 'Lejtés', 'Rétegtérfogat'] as const;
 type LandscapeTool = typeof tools[number];
 const directions = ['Terv → valóság', 'Valóság → terv'];
 
-function LandscapePanel() {
+function LandscapePanel({ onRecord }: { onRecord: RecordCalculation }) {
   const { art } = useContext(ThemeContext);
   const [tool, setTool] = useState<LandscapeTool>('Méretarány');
   const [first, setFirst] = useState('');
@@ -412,7 +425,7 @@ function LandscapePanel() {
   const [realReference, setRealReference] = useState('200');
   const [realUnit, setRealUnit] = useState('cm');
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ value: string; formula: string }>();
+  const [result, setResult] = useState<CalculationResult>();
 
   function resetResult() {
     setResult(undefined);
@@ -432,6 +445,8 @@ function LandscapePanel() {
     resetResult();
     try {
       const a = parseNumber(first);
+      let operation: string;
+      let calculated: CalculationResult;
       if (tool === 'Méretarány') {
         const toReal = direction === directions[0];
         const plan = parseNumber(planReference);
@@ -446,23 +461,31 @@ function LandscapePanel() {
           : 'Terven mért távolság = valós távolság ÷ valós referencia × tervi referencia';
         const reference = formatNumber(plan) + ' ' + planUnit + ' a terven = '
           + formatNumber(real) + ' ' + realUnit + ' a valóságban';
-        setResult({
+        operation = `${first.trim()} ${distanceUnit} · ${direction}\n`
+          + `${planReference.trim()} ${planUnit} a terven = ${realReference.trim()} ${realUnit} a valóságban`;
+        calculated = {
           value: formatNumber(convert(value, referenceResultUnit, outputUnit)) + ' ' + outputUnit,
           formula: formulaText + '\n' + reference,
-        });
+        };
       } else if (tool === 'Lejtés') {
-        const value = slope(a, parseNumber(second));
-        setResult({
+        const distance = parseNumber(second);
+        const value = slope(a, distance);
+        operation = `${first.trim()} m szintkülönbség · ${second.trim()} m vízszintes távolság`;
+        calculated = {
           value: formatNumber(value.percent) + ' %  /  ' + formatNumber(value.degrees) + '°',
           formula: 'Lejtés (%) = szintkülönbség ÷ vízszintes távolság × 100\nSzög (°) = arctan(szintkülönbség ÷ vízszintes távolság) × 180 ÷ π',
-        });
+        };
       } else {
-        const value = layer(a, parseNumber(second));
-        setResult({
+        const depth = parseNumber(second);
+        const value = layer(a, depth);
+        operation = `${first.trim()} m² × ${second.trim()} cm`;
+        calculated = {
           value: formatNumber(value) + ' m³  /  ' + formatNumber(convert(value, 'm³', 'L')) + ' L',
           formula: 'Térfogat (m³) = felület (m²) × rétegvastagság (cm) ÷ 100',
-        });
+        };
       }
+      setResult(calculated);
+      onRecord({ category: tool, operation, result: calculated.value });
     } catch (failure) {
       setError(getError(failure));
     }
@@ -546,6 +569,7 @@ function Panel({ active, children }: { active: boolean; children: ReactNode }) {
 }
 
 export default function CalculatorApp() {
+  const journal = useJournal();
   const [tab, setTab] = useState<typeof tabs[number]['key']>('calculator');
   const [theme, setTheme] = useState(themedStyles[0]);
   const [themesExpanded, setThemesExpanded] = useState(false);
@@ -593,9 +617,18 @@ export default function CalculatorApp() {
                 ))}
               </View>
             ) : null}
-            <Panel active={tab === 'calculator'}><CalculatorPanel /></Panel>
-            <Panel active={tab === 'converter'}><ConverterPanel /></Panel>
-            <Panel active={tab === 'landscape'}><LandscapePanel /></Panel>
+            <Panel active={tab === 'calculator'}><CalculatorPanel onRecord={journal.record} /></Panel>
+            <Panel active={tab === 'converter'}><ConverterPanel onRecord={journal.record} /></Panel>
+            <Panel active={tab === 'landscape'}><LandscapePanel onRecord={journal.record} /></Panel>
+            <Panel active={tab === 'journal'}>
+              <JournalPanel
+                entries={journal.entries}
+                ready={journal.ready}
+                error={journal.error}
+                saveNote={journal.saveNote}
+                colors={theme.colors}
+              />
+            </Panel>
             <View accessibilityRole="tablist" style={styles.tabBar}>
               {tabs.map(({ key, icon, label }) => (
                 <Pressable
@@ -724,7 +757,7 @@ const createStyles = (colors: ArtTheme['colors']) => StyleSheet.create({
     flexDirection: 'row', paddingHorizontal: 10, paddingVertical: 6, gap: 5,
     backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.rule,
   },
-  tab: { flex: 1, minHeight: 55, justifyContent: 'center', alignItems: 'center', borderRadius: 13, padding: 4 },
+  tab: { flex: 1, minWidth: 0, minHeight: 55, justifyContent: 'center', alignItems: 'center', borderRadius: 13, paddingHorizontal: 2, paddingVertical: 4 },
   tabSelected: { backgroundColor: colors.blush },
   tabLabel: { fontSize: 12, color: colors.muted, textAlign: 'center' },
   tabIcon: { fontSize: 22, color: colors.muted },

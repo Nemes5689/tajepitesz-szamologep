@@ -6,6 +6,10 @@ Offline használatra tervezett, magyar nyelvű Expo-alkalmazás tájépítész h
 
 A fejlécből választható az öt képes téma. A Pasztell kert az alapértelmezett. A témák a három fül illusztrációit és színeit állítják. A 13 képfájl az alkalmazással együtt érkezik.
 
+## Napló
+
+A sikeres számítások és átváltások a Napló fülön jelennek meg. A bejegyzéseknél a **Megjegyzés hozzáadása** vagy a **Megjegyzés szerkesztése** gombbal írható szöveg, amely a **Mentés** gombbal rögzíthető. A napló helyben tárolódik, és offline is elérhető.
+
 ## Futtatás fejlesztéshez
 
 A projekthez Node.js 24-et használunk.
