@@ -25,7 +25,7 @@ const manifest = {
   background_color: '#FFF7FA',
   theme_color: '#FFF7FA',
   icons: [192, 512].map((size) => ({
-    src: `./icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png',
+    src: `./imola-${size}.png`, sizes: `${size}x${size}`, type: 'image/png',
   })),
 };
 await writeFile(join(output, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n');
@@ -34,8 +34,8 @@ const entry = join(output, 'index.html');
 const html = await readFile(entry, 'utf8');
 const metadata = [
   '<link rel="manifest" href="./manifest.webmanifest">',
-  '<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">',
-  '<link rel="icon" type="image/png" href="./icon-192.png">',
+  '<link rel="apple-touch-icon" sizes="180x180" href="./imola-180.png">',
+  '<link rel="icon" type="image/png" href="./imola-192.png">',
   '<meta name="theme-color" content="#FFF7FA">',
   '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-title" content="Terepnapló">',
