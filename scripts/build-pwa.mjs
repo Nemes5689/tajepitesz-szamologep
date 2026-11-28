@@ -43,9 +43,17 @@ const metadata = [
 const registration = `<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((error) => {
-        console.warn('Az offline gyorsítótár nem indult el.', error);
-      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((registration) => {
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              void registration.update().catch(() => {});
+            }
+          });
+        })
+        .catch((error) => {
+          console.warn('Az offline gyorsítótár nem indult el.', error);
+        });
     });
   }
 </script>`;
@@ -69,7 +77,11 @@ const cacheName = cachePrefix + '${version}';
 const files = ${JSON.stringify(filenames)};
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(files)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(files);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
